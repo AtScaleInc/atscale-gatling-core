@@ -56,7 +56,7 @@ public class JdbcProtocol {
      * would fail, so it gets none (null), and neither does an empty URL.
      */
     static String connectionInitSql(String url, String useLocalCache, String createAggregates, String useAggregates) {
-        if (StringUtils.isEmpty(url) || url.toLowerCase().startsWith("jdbc:snowflake")) {
+        if (StringUtils.isEmpty(url) || url.regionMatches(true, 0, "jdbc:snowflake", 0, "jdbc:snowflake".length())) {
             return null;
         }
         return String.format("set use_local_cache = %s; set create_aggregates = %s; set use_aggregates = %s",
