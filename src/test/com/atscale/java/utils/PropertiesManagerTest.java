@@ -9,6 +9,12 @@ import java.util.Map;
 
 public class PropertiesManagerTest {
 
+    // Tests see no real environment variables; a test that needs one sets envReader itself.
+    @BeforeEach
+    void isolateFromEnvironment() {
+        PropertiesManager.envReader = key -> null;
+    }
+
     @AfterEach
     void cleanup() {
         PropertiesManager.envReader = System::getenv;
