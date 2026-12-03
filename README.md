@@ -75,6 +75,7 @@ atscale.xmla.useAggregates=true
 atscale.xmla.generateAggregates=false
 atscale.xmla.useQueryCache=false
 atscale.xmla.useAggregateCache=true
+atscale.xmla.requestTimeout.seconds=120
 atscale.jdbc.useAggregates=true
 atscale.jdbc.generateAggregates=false
 atscale.jdbc.useQueryCache=false
@@ -84,6 +85,8 @@ Default values can be found in the com.atscale.java.utils.PropertyUtils class.
 atscale.gatling.throttle.ms -- Introduces a pause between queries to avoid overwhelming the AtScale Engine.  The value is in milliseconds.
 
 atscale.xmla.maxConnectionsPerHost -- The maximum number of connections to the AtScale XMLA endpoint.  This value should be tuned based on the expected user load.
+
+atscale.xmla.requestTimeout.seconds -- How long an XMLA request may take before Gatling marks it failed. Default 120. Raise it for queries that legitimately run longer; Gatling's own `gatling.http.requestTimeout` doesn't apply to XMLA requests.
 
 
 

@@ -279,6 +279,24 @@ public class PropertiesManager {
         return Long.parseLong(getProperty("atscale.jdbc.connectionTimeout.ms", "30000"));
     }
 
+    /**
+     * How long an XMLA request may take before Gatling fails it (atscale.xmla.requestTimeout.seconds,
+     * default 120). A missing, non-numeric or non-positive value gives the default.
+     */
+    public static int getXmlaRequestTimeoutSeconds() {
+        String prop = getProperty("atscale.xmla.requestTimeout.seconds", "120");
+        try {
+            int seconds = Integer.parseInt(prop.trim());
+            if (seconds > 0) {
+                return seconds;
+            }
+        } catch (NumberFormatException ignored) {
+            // falls through to the default below
+        }
+        LOGGER.error("Invalid value for atscale.xmla.requestTimeout.seconds: {} expected a whole number of seconds above 0, using 120", prop);
+        return 120;
+    }
+
     public static int getAtScaleJdbcSocketTimeoutSeconds() {
         return Integer.parseInt(getProperty("atscale.jdbc.socketTimeout.seconds", "60"));
     }

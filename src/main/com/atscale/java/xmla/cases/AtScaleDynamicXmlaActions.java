@@ -84,11 +84,13 @@ public class AtScaleDynamicXmlaActions {
 
     // Make this protected so tests can override it to avoid initializing Gatling DSL in unit tests
     protected HttpRequestActionBuilder httpRequest(String queryName, String body, String model) {
+        java.time.Duration requestTimeout = java.time.Duration.ofSeconds(PropertiesManager.getXmlaRequestTimeoutSeconds());
         try {
             if (PropertiesManager.getRedactRawData(model)) {
                 return http(queryName)
                         .post("")
                         .body(StringBody(body)).asXml()
+                        .requestTimeout(requestTimeout)
                         .transformResponse(new SoapTransformerFactory().createTransformer())
                         .check(
                                 status().saveAs("responseStatus"),
@@ -99,7 +101,7 @@ public class AtScaleDynamicXmlaActions {
                 return http(queryName)
                         .post("")
                         .body(StringBody(body)).asXml()
-                        .requestTimeout(java.time.Duration.ofSeconds(120))
+                        .requestTimeout(requestTimeout)
                         .check(
                                 status().saveAs("responseStatus"),
                                 status().is(200),
