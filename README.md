@@ -77,13 +77,15 @@ atscale.xmla.useQueryCache=false
 atscale.xmla.useAggregateCache=true
 atscale.jdbc.useAggregates=true
 atscale.jdbc.generateAggregates=false
-atscale.jdbc.useQueryCache=false
+atscale.jdbc.useLocalCache=false
 ```
 Default values can be found in the com.atscale.java.utils.PropertyUtils class.
 
 atscale.gatling.throttle.ms -- Introduces a pause between queries to avoid overwhelming the AtScale Engine.  The value is in milliseconds.
 
 atscale.xmla.maxConnectionsPerHost -- The maximum number of connections to the AtScale XMLA endpoint.  This value should be tuned based on the expected user load.
+
+atscale.jdbc.useAggregates, atscale.jdbc.generateAggregates, atscale.jdbc.useLocalCache -- Sent to AtScale as `set use_aggregates`, `set create_aggregates` and `set use_local_cache` when each JDBC connection opens, so they apply to every query on it. Not sent on a direct Snowflake connection (`jdbc:snowflake:`), which doesn't know these settings.
 
 
 

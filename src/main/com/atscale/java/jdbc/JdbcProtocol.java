@@ -35,10 +35,9 @@ public class JdbcProtocol {
         hikariConfig.setUsername(userName);
         hikariConfig.setPassword(password);
         hikariConfig.setMaximumPoolSize(maxPool);
-        if(StringUtils.isNotEmpty(url) && url.contains("! jdbc:snowflake")) {
-            // for AtScale Set Connection init SQL to specified cache and aggregate settings
-            String initSql = String.format("set use_local_cache = %s; set create_aggregates = %s; set use_aggregates = %s", useLocalCache, createAggregates, useAggregates);
-            LOGGER.debug("Initializing each connection with {}", initSql);
+        String initSql = connectionInitSql(url, useLocalCache, createAggregates, useAggregates);
+        if (initSql != null) {
+            LOGGER.info("Initializing each connection with {}", initSql);
             hikariConfig.setConnectionInitSql(initSql);
         }
         hikariConfig.setConnectionTestQuery("SELECT 1");
@@ -48,6 +47,20 @@ public class JdbcProtocol {
         hikariConfig.addDataSourceProperty("loginTimeout", String.valueOf(socketTimeout));
 
         return DB().hikariConfig(hikariConfig);
+    }
+
+    /**
+     * The SQL each pooled connection runs first, so that atscale.jdbc.useLocalCache,
+     * atscale.jdbc.generateAggregates and atscale.jdbc.useAggregates apply to every query on it.
+     * These are AtScale session settings: a direct Snowflake connection doesn't know them and
+     * would fail, so it gets none (null), and neither does an empty URL.
+     */
+    static String connectionInitSql(String url, String useLocalCache, String createAggregates, String useAggregates) {
+        if (StringUtils.isEmpty(url) || url.toLowerCase().startsWith("jdbc:snowflake")) {
+            return null;
+        }
+        return String.format("set use_local_cache = %s; set create_aggregates = %s; set use_aggregates = %s",
+                useLocalCache, createAggregates, useAggregates);
     }
 
     private static String getJdbcUrl(String model) {
