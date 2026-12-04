@@ -13,7 +13,9 @@ public class PropertiesManagerTest {
     void cleanup() {
         PropertiesManager.envReader = System::getenv;
         PropertiesManager.removeProperties(List.of(
-                "test.property", "another.property", "env.only.property", "has.property.test"
+                "test.property", "another.property", "env.only.property", "has.property.test",
+                "atscale.jdbc.useLocalCache", "atscale.jdbc.useQueryCache",
+                "atscale.Test_Model.jdbc.sendAtScaleSettings"
         ));
     }
 
@@ -114,5 +116,55 @@ public class PropertiesManagerTest {
         PropertiesManager.envReader = key -> key.equals("A_B_C") ? "mapped" : null;
         PropertiesManager.setCustomProperties(Map.of("a-b-c", "fromFile"));
         Assertions.assertEquals("mapped", PropertiesManager.getCustomProperty("a-b-c"));
+    }
+
+    // --- JDBC: which endpoints get AtScale's set statements ---
+
+    private static final String PG = "jdbc:postgresql://host:15432/catalog?sslmode=require";
+
+    @Test
+    void atscalePostgresUrlGetsTheSettingsByDefault() {
+        PropertiesManager.envReader = key -> null;
+        Assertions.assertTrue(PropertiesManager.getSendAtScaleJdbcSettings("Test Model", PG));
+    }
+
+    @Test
+    void snowflakeHiveAndEmptyUrlsGetNoSettingsByDefault() {
+        PropertiesManager.envReader = key -> null;
+        Assertions.assertFalse(PropertiesManager.getSendAtScaleJdbcSettings("Test Model", "jdbc:snowflake://account.snowflakecomputing.com/?db=X"));
+        Assertions.assertFalse(PropertiesManager.getSendAtScaleJdbcSettings("Test Model", "  JDBC:SNOWFLAKE://account.snowflakecomputing.com/"));
+        Assertions.assertFalse(PropertiesManager.getSendAtScaleJdbcSettings("Test Model", "jdbc:hive2://host:11111/catalog"));
+        Assertions.assertFalse(PropertiesManager.getSendAtScaleJdbcSettings("Test Model", ""));
+        Assertions.assertFalse(PropertiesManager.getSendAtScaleJdbcSettings("Test Model", null));
+    }
+
+    @Test
+    void modelPropertyOverridesTheUrlDefault() {
+        PropertiesManager.envReader = key -> null;
+        PropertiesManager.setCustomProperties(Map.of("atscale.Test_Model.jdbc.sendAtScaleSettings", "false"));
+        Assertions.assertFalse(PropertiesManager.getSendAtScaleJdbcSettings("Test Model", PG));
+        PropertiesManager.setCustomProperties(Map.of("atscale.Test_Model.jdbc.sendAtScaleSettings", "true"));
+        Assertions.assertTrue(PropertiesManager.getSendAtScaleJdbcSettings("Test Model", "jdbc:hive2://host:11111/catalog"));
+    }
+
+    @Test
+    void invalidModelPropertyFallsBackToTheUrlDefault() {
+        PropertiesManager.envReader = key -> null;
+        PropertiesManager.setCustomProperties(Map.of("atscale.Test_Model.jdbc.sendAtScaleSettings", "yes"));
+        Assertions.assertTrue(PropertiesManager.getSendAtScaleJdbcSettings("Test Model", PG));
+    }
+
+    @Test
+    void oldUseQueryCacheKeyIsReadWhenUseLocalCacheIsUnset() {
+        PropertiesManager.envReader = key -> null;
+        PropertiesManager.setCustomProperties(Map.of("atscale.jdbc.useQueryCache", "true"));
+        Assertions.assertEquals("true", PropertiesManager.getJdbcUseLocalCache());
+    }
+
+    @Test
+    void useLocalCacheWinsOverTheOldKey() {
+        PropertiesManager.envReader = key -> null;
+        PropertiesManager.setCustomProperties(Map.of("atscale.jdbc.useQueryCache", "true", "atscale.jdbc.useLocalCache", "false"));
+        Assertions.assertEquals("false", PropertiesManager.getJdbcUseLocalCache());
     }
 }

@@ -85,7 +85,9 @@ atscale.gatling.throttle.ms -- Introduces a pause between queries to avoid overw
 
 atscale.xmla.maxConnectionsPerHost -- The maximum number of connections to the AtScale XMLA endpoint.  This value should be tuned based on the expected user load.
 
-atscale.jdbc.useAggregates, atscale.jdbc.generateAggregates, atscale.jdbc.useLocalCache -- Sent to AtScale as `set use_aggregates`, `set create_aggregates` and `set use_local_cache` when each JDBC connection opens, so they apply to every query on it. Not sent on a direct Snowflake connection (`jdbc:snowflake:`), which doesn't know these settings.
+atscale.jdbc.useAggregates, atscale.jdbc.generateAggregates, atscale.jdbc.useLocalCache -- Sent to AtScale as `set use_aggregates`, `set create_aggregates` and `set use_local_cache` when each JDBC connection opens, so they apply to every query on it. Older versions of this README called the last one `atscale.jdbc.useQueryCache`; that key is still read when `useLocalCache` isn't set. Until this release these settings were never sent, so the engine's own defaults applied: JDBC timings from this release on aren't comparable with older baselines.
+
+atscale.MODEL.jdbc.sendAtScaleSettings -- Whether the settings above are sent for that model's JDBC connections. When unset: not for a direct Snowflake URL (`jdbc:snowflake:`) or Hive (`jdbc:hive2:`), yes for any other URL. Set it to `false` for any other non-AtScale endpoint (a plain Postgres, Databricks or Trino), which would reject the `set` statements and fail to open its connection pool. Like other per-model keys, spaces in the model name become underscores.
 
 
 
