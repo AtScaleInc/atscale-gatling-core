@@ -126,20 +126,27 @@ public class PropertiesManagerTest {
 
     @Test
     void xmlaRequestTimeoutDefaultsTo120Seconds() {
+        PropertiesManager.envReader = key -> null;
+        Assertions.assertFalse(PropertiesManager.hasXmlaRequestTimeout());
         Assertions.assertEquals(120, PropertiesManager.getXmlaRequestTimeoutSeconds());
     }
 
     @Test
     void xmlaRequestTimeoutIsReadFromTheProperty() {
+        PropertiesManager.envReader = key -> null;
         PropertiesManager.setCustomProperties(Map.of("atscale.xmla.requestTimeout.seconds", "300"));
+        Assertions.assertTrue(PropertiesManager.hasXmlaRequestTimeout());
         Assertions.assertEquals(300, PropertiesManager.getXmlaRequestTimeoutSeconds());
     }
 
     @Test
-    void xmlaRequestTimeoutFallsBackTo120ForInvalidValues() {
-        for (String bad : List.of("abc", "0", "-5", "2.5")) {
+    void xmlaRequestTimeoutStopsOnInvalidValues() {
+        PropertiesManager.envReader = key -> null;
+        for (String bad : List.of("abc", "0", "-5", "2.5", "600s", "5m")) {
             PropertiesManager.setCustomProperties(Map.of("atscale.xmla.requestTimeout.seconds", bad));
-            Assertions.assertEquals(120, PropertiesManager.getXmlaRequestTimeoutSeconds(), bad);
+            IllegalArgumentException e = Assertions.assertThrows(IllegalArgumentException.class,
+                    PropertiesManager::getXmlaRequestTimeoutSeconds, bad);
+            Assertions.assertTrue(e.getMessage().endsWith(bad), e.getMessage());
         }
     }
 

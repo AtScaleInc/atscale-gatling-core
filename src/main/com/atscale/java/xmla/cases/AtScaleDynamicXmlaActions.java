@@ -12,6 +12,7 @@ import static io.gatling.javaapi.http.HttpDsl.*;
 import io.gatling.javaapi.core.Session;
 import io.gatling.http.response.Response;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.function.BiFunction;
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -32,6 +33,10 @@ public class AtScaleDynamicXmlaActions {
 
     private List<NamedHttpRequestActionBuilder> createXmlaPayloads(List<QueryHistoryDto> history, String cubeName, String catalog, String model) {
         List<NamedHttpRequestActionBuilder> builders = new ArrayList<>();
+        // Read once per query list, not per query. Null when atscale.xmla.requestTimeout.seconds isn't set.
+        Duration requestTimeout = PropertiesManager.hasXmlaRequestTimeout()
+                ? Duration.ofSeconds(PropertiesManager.getXmlaRequestTimeoutSeconds())
+                : null;
         for (QueryHistoryDto query : history) {
                 String queryName = query.getQueryName();
                 String inboundTextAsHash = query.getInboundTextAsHash();
@@ -39,7 +44,7 @@ public class AtScaleDynamicXmlaActions {
                 String atscaleQueryId = query.getAtscaleQueryId();
                 String inboundText = query.getInboundText();
                 String inboundTextAsBase64 = query.getInboundTextAsBase64();
-                builders.add(new NamedHttpRequestActionBuilder(httpRequest(queryName, body, model), queryName, inboundTextAsHash, inboundTextAsBase64, body, atscaleQueryId, inboundText));
+                builders.add(new NamedHttpRequestActionBuilder(httpRequest(queryName, body, model, requestTimeout), queryName, inboundTextAsHash, inboundTextAsBase64, body, atscaleQueryId, inboundText));
                 LOGGER.debug("Created XMLA payload for query: {} hash: {} and body {}", queryName, query.getInboundTextAsHash(), body);
             }
             return builders;
@@ -82,26 +87,28 @@ public class AtScaleDynamicXmlaActions {
         }
     }
 
-    // Make this protected so tests can override it to avoid initializing Gatling DSL in unit tests
-    protected HttpRequestActionBuilder httpRequest(String queryName, String body, String model) {
-        java.time.Duration requestTimeout = java.time.Duration.ofSeconds(PropertiesManager.getXmlaRequestTimeoutSeconds());
+    // Make this protected so tests can override it to avoid initializing Gatling DSL in unit tests.
+    // requestTimeout is null when atscale.xmla.requestTimeout.seconds isn't set: the plain path then keeps
+    // its 120 s, and the redacted path keeps gatling.http.requestTimeout from gatling.conf, as before.
+    protected HttpRequestActionBuilder httpRequest(String queryName, String body, String model, Duration requestTimeout) {
         try {
             if (PropertiesManager.getRedactRawData(model)) {
-                return http(queryName)
+                HttpRequestActionBuilder request = http(queryName)
                         .post("")
                         .body(StringBody(body)).asXml()
-                        .requestTimeout(requestTimeout)
                         .transformResponse(new SoapTransformerFactory().createTransformer())
                         .check(
                                 status().saveAs("responseStatus"),
                                 status().is(200),
                                 bodyString().saveAs("responseBody")
                         );
+                return requestTimeout == null ? request : request.requestTimeout(requestTimeout);
             } else {
                 return http(queryName)
                         .post("")
                         .body(StringBody(body)).asXml()
-                        .requestTimeout(requestTimeout)
+                        .requestTimeout(requestTimeout != null ? requestTimeout
+                                : Duration.ofSeconds(PropertiesManager.DEFAULT_XMLA_REQUEST_TIMEOUT_SECONDS))
                         .check(
                                 status().saveAs("responseStatus"),
                                 status().is(200),

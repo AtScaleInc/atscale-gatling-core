@@ -86,7 +86,7 @@ atscale.gatling.throttle.ms -- Introduces a pause between queries to avoid overw
 
 atscale.xmla.maxConnectionsPerHost -- The maximum number of connections to the AtScale XMLA endpoint.  This value should be tuned based on the expected user load.
 
-atscale.xmla.requestTimeout.seconds -- How long an XMLA request may take before Gatling marks it failed. Default 120. Raise it for queries that legitimately run longer; Gatling's own `gatling.http.requestTimeout` doesn't apply to XMLA requests.
+atscale.xmla.requestTimeout.seconds -- How long an XMLA request may take before Gatling marks it failed, in whole seconds above 0 (any other value stops the run). Default 120. Raise it for queries that legitimately run longer; in CI it can be set as the environment variable `ATSCALE_XMLA_REQUESTTIMEOUT_SECONDS`. Gatling's own `gatling.http.requestTimeout` doesn't apply to XMLA requests, except on models with redacted raw data while this property is unset.
 
 
 

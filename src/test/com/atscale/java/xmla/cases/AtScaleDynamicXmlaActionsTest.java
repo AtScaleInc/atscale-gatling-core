@@ -61,7 +61,7 @@ public class AtScaleDynamicXmlaActionsTest {
         // use a subclass that avoids initializing Gatling DSL by returning null for httpRequest
         AtScaleDynamicXmlaActions actions = new AtScaleDynamicXmlaActions() {
             @Override
-            protected io.gatling.javaapi.http.HttpRequestActionBuilder httpRequest(String queryName, String body, String model) {
+            protected io.gatling.javaapi.http.HttpRequestActionBuilder httpRequest(String queryName, String body, String model, java.time.Duration requestTimeout) {
                 return null; // we only want to test creation of payloads and metadata, not actual Gatling builders
             }
         };
@@ -115,7 +115,7 @@ public class AtScaleDynamicXmlaActionsTest {
 
         AtScaleDynamicXmlaActions actions = new AtScaleDynamicXmlaActions() {
             @Override
-            protected io.gatling.javaapi.http.HttpRequestActionBuilder httpRequest(String queryName, String body, String model) {
+            protected io.gatling.javaapi.http.HttpRequestActionBuilder httpRequest(String queryName, String body, String model, java.time.Duration requestTimeout) {
                 return null;
             }
         };
@@ -156,7 +156,7 @@ public class AtScaleDynamicXmlaActionsTest {
         // use a subclass that avoids initializing Gatling DSL by returning null for httpRequest
         AtScaleDynamicXmlaActions actions = new AtScaleDynamicXmlaActions() {
             @Override
-            protected io.gatling.javaapi.http.HttpRequestActionBuilder httpRequest(String queryName, String body, String model) {
+            protected io.gatling.javaapi.http.HttpRequestActionBuilder httpRequest(String queryName, String body, String model, java.time.Duration requestTimeout) {
                 return null; // we only want to test creation of payloads and metadata, not actual Gatling builders
             }
         };
@@ -211,7 +211,7 @@ public class AtScaleDynamicXmlaActionsTest {
 
         AtScaleDynamicXmlaActions actions = new AtScaleDynamicXmlaActions() {
             @Override
-            protected io.gatling.javaapi.http.HttpRequestActionBuilder httpRequest(String queryName, String body, String model) {
+            protected io.gatling.javaapi.http.HttpRequestActionBuilder httpRequest(String queryName, String body, String model, java.time.Duration requestTimeout) {
                 return null;
             }
         };
