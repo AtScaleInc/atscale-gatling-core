@@ -78,13 +78,17 @@ atscale.xmla.useAggregateCache=true
 atscale.xmla.requestTimeout.seconds=120
 atscale.jdbc.useAggregates=true
 atscale.jdbc.generateAggregates=false
-atscale.jdbc.useQueryCache=false
+atscale.jdbc.useLocalCache=false
 ```
 Default values can be found in the com.atscale.java.utils.PropertyUtils class.
 
 atscale.gatling.throttle.ms -- Introduces a pause between queries to avoid overwhelming the AtScale Engine.  The value is in milliseconds.
 
 atscale.xmla.maxConnectionsPerHost -- The maximum number of connections to the AtScale XMLA endpoint.  This value should be tuned based on the expected user load.
+
+atscale.jdbc.useAggregates, atscale.jdbc.generateAggregates, atscale.jdbc.useLocalCache -- Sent to AtScale as `set use_aggregates`, `set create_aggregates` and `set use_local_cache` when each JDBC connection opens, so they apply to every query on it. Older versions of this README called the last one `atscale.jdbc.useQueryCache`; that key is still read when `useLocalCache` isn't set. Until this release these settings were never sent, so the engine's own defaults applied: JDBC timings from this release on aren't comparable with older baselines.
+
+atscale.MODEL.jdbc.sendAtScaleSettings -- Whether the settings above are sent for that model's JDBC connections. When unset: not for a direct Snowflake URL (`jdbc:snowflake:`) or Hive (`jdbc:hive2:`), yes for any other URL. Set it to `false` for any other non-AtScale endpoint (a plain Postgres, Databricks or Trino), which would reject the `set` statements and fail to open its connection pool. Like other per-model keys, spaces in the model name become underscores.
 
 atscale.xmla.requestTimeout.seconds -- How long an XMLA request may take before Gatling marks it failed, in whole seconds above 0 (any other value stops the run). Default 120. Raise it for queries that legitimately run longer; in CI it can be set as the environment variable `ATSCALE_XMLA_REQUESTTIMEOUT_SECONDS`. Gatling's own `gatling.http.requestTimeout` doesn't apply to XMLA requests, except on models with redacted raw data while this property is unset.
 

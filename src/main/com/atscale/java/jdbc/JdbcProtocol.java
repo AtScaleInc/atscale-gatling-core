@@ -2,7 +2,6 @@ package com.atscale.java.jdbc;
 
 import com.atscale.java.utils.PropertiesManager;
 import com.zaxxer.hikari.HikariConfig;
-import org.apache.commons.lang3.StringUtils;
 import org.galaxio.gatling.javaapi.protocol.JdbcProtocolBuilder;
 import static org.galaxio.gatling.javaapi.JdbcDsl.DB;
 
@@ -35,10 +34,9 @@ public class JdbcProtocol {
         hikariConfig.setUsername(userName);
         hikariConfig.setPassword(password);
         hikariConfig.setMaximumPoolSize(maxPool);
-        if(StringUtils.isNotEmpty(url) && url.contains("! jdbc:snowflake")) {
-            // for AtScale Set Connection init SQL to specified cache and aggregate settings
-            String initSql = String.format("set use_local_cache = %s; set create_aggregates = %s; set use_aggregates = %s", useLocalCache, createAggregates, useAggregates);
-            LOGGER.debug("Initializing each connection with {}", initSql);
+        if (PropertiesManager.getSendAtScaleJdbcSettings(model, url)) {
+            String initSql = connectionInitSql(useLocalCache, createAggregates, useAggregates);
+            LOGGER.info("Initializing each connection with {}", initSql);
             hikariConfig.setConnectionInitSql(initSql);
         }
         hikariConfig.setConnectionTestQuery("SELECT 1");
@@ -48,6 +46,16 @@ public class JdbcProtocol {
         hikariConfig.addDataSourceProperty("loginTimeout", String.valueOf(socketTimeout));
 
         return DB().hikariConfig(hikariConfig);
+    }
+
+    /**
+     * The SQL each pooled connection runs first, so that atscale.jdbc.useLocalCache,
+     * atscale.jdbc.generateAggregates and atscale.jdbc.useAggregates apply to every query on it.
+     * Only sent when PropertiesManager.getSendAtScaleJdbcSettings says the endpoint is AtScale.
+     */
+    static String connectionInitSql(String useLocalCache, String createAggregates, String useAggregates) {
+        return String.format("set use_local_cache = %s; set create_aggregates = %s; set use_aggregates = %s",
+                useLocalCache, createAggregates, useAggregates);
     }
 
     private static String getJdbcUrl(String model) {

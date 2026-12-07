@@ -194,6 +194,16 @@ public class PropertiesManager {
     }
 
     public static String getJdbcUseLocalCache() {
+        // Older READMEs named this atscale.jdbc.useQueryCache. Accept that key when the new one isn't set.
+        if (!hasProperty("atscale.jdbc.useLocalCache") && hasProperty("atscale.jdbc.useQueryCache")) {
+            LOGGER.warn("atscale.jdbc.useQueryCache is deprecated, use atscale.jdbc.useLocalCache");
+            String old = getProperty("atscale.jdbc.useQueryCache");
+            if (old.equals("true") || old.equals("false")) {
+                return old;
+            }
+            LOGGER.error("Invalid boolean value for atscale.jdbc.useQueryCache: {} expected true or false", old);
+            return String.valueOf(false);
+        }
         String prop =  getProperty("atscale.jdbc.useLocalCache", "false");
         if (prop.equals("true") || prop.equals("false")){
             return prop;
@@ -258,6 +268,31 @@ public class PropertiesManager {
     public static String getAtScaleJdbcConnection(String model) {
         String key = String.format("atscale.%s.jdbc.url", clean(model));
         return getProperty(key);
+    }
+
+    /**
+     * Whether each JDBC connection for this model opens with AtScale's `set` statements for cache and
+     * aggregates (atscale.MODEL.jdbc.sendAtScaleSettings). When it isn't set, the URL decides: no for a
+     * direct Snowflake connection, which doesn't know these settings, and no for Hive (jdbc:hive2), whose
+     * driver doesn't split the three statements; yes otherwise. Set it to false for any other non-AtScale
+     * endpoint, for example a plain Postgres, Databricks or Trino URL.
+     */
+    public static boolean getSendAtScaleJdbcSettings(String model, String url) {
+        String dflt = String.valueOf(defaultSendAtScaleJdbcSettings(url));
+        String key = String.format("atscale.%s.jdbc.sendAtScaleSettings", clean(model));
+        String prop = hasProperty(key) ? getProperty(key).trim() : dflt;
+        if (prop.equals("true") || prop.equals("false")) {
+            return Boolean.parseBoolean(prop);
+        }
+        LOGGER.error("Invalid boolean value for {}: {} expected true or false, using {}", key, prop, dflt);
+        return Boolean.parseBoolean(dflt);
+    }
+
+    static boolean defaultSendAtScaleJdbcSettings(String url) {
+        String u = StringUtils.trimToEmpty(url);
+        return !u.isEmpty()
+                && !StringUtils.startsWithIgnoreCase(u, "jdbc:snowflake")
+                && !StringUtils.startsWithIgnoreCase(u, "jdbc:hive2");
     }
 
     public static String getAtScaleJdbcUserName(String model) {
